@@ -1,0 +1,6 @@
+cpr-sense-mcp
+Copyright 2026 SkAuto2
+
+This product includes software derived from:
+- muxsense-mcp (https://github.com/Gululu8023/muxsense-mcp), licensed under the Apache License, Version 2.0.
+- codex-proxy-rs cpr-video-mcp.py workflow design (https://github.com/zyycn/codex-proxy-rs).

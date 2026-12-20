@@ -1,0 +1,47 @@
+{
+  "name": "cpr-sense-mcp",
+  "version": "0.1.0",
+  "description": "Native audio & video understanding MCP server for Codex Proxy RS (CPRS): merges muxsense-mcp local audio_read & safety guardrails with CPRS single-Key direct video upload and Codex config.toml discovery",
+  "type": "module",
+  "license": "Apache-2.0",
+  "author": "SkAuto2",
+  "engines": {
+    "node": ">=22.16.0"
+  },
+  "bin": {
+    "cpr-sense-mcp": "dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE",
+    "NOTICE"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/SkAuto2/cpr-sense-mcp.git"
+  },
+  "homepage": "https://github.com/SkAuto2/cpr-sense-mcp#readme",
+  "bugs": "https://github.com/SkAuto2/cpr-sense-mcp/issues",
+  "keywords": [
+    "mcp",
+    "codex",
+    "codex-proxy-rs",
+    "cprs",
+    "video-understanding",
+    "audio"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json && chmod +x dist/cli.js",
+    "test": "npm run build && node --test test/*.test.mjs",
+    "prepack": "npm run build"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.19.0",
+    "typescript": "~5.9.3"
+  }
+}
