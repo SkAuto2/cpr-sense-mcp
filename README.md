@@ -12,13 +12,13 @@
 ## 1. 快速自检（不上传文件，不消耗额度）
 
 ```bash
-npx -y --allow-git=all github:SkAuto2/cpr-sense-mcp \
+npx -y cpr-sense-mcp@latest \
   --config "$HOME/.codex/config.toml" \
   --root "$HOME/Videos/cpr" \
   --check
 ```
 
-若已配置 `NPM_TOKEN` 发布至 npm，可直接写 `npx -y cpr-sense-mcp@latest`。输出 `OK: audio_read, video_get_metadata, video_view` 即表示网关工具发现成功。
+输出 `OK: audio_read, video_get_metadata, video_view` 即表示网关工具发现成功。
 
 ## 2. 注册到 Codex `~/.codex/config.toml`
 
@@ -28,7 +28,7 @@ npx -y --allow-git=all github:SkAuto2/cpr-sense-mcp \
 [mcp_servers.cpr_sense]
 command = "npx"
 args = [
-  "-y", "--allow-git=all", "github:SkAuto2/cpr-sense-mcp",
+  "-y", "cpr-sense-mcp@latest",
   "--config", "/Users/you/.codex/config.toml",
   "--root", "/Users/you/Videos/cpr",
 ]
@@ -44,7 +44,7 @@ tool_timeout_sec = 600
 ```toml
 [mcp_servers.cpr_sense]
 command = "npx"
-args = ["-y", "--allow-git=all", "github:SkAuto2/cpr-sense-mcp", "--root", "/Users/you/Videos/cpr"]
+args = ["-y", "cpr-sense-mcp@latest", "--root", "/Users/you/Videos/cpr"]
 env_vars = ["CPR_BASE_URL", "CPR_API_KEY", "CPR_MODEL"]
 startup_timeout_sec = 120
 tool_timeout_sec = 600
@@ -55,7 +55,7 @@ tool_timeout_sec = 600
 ```toml
 [mcp_servers.cpr_sense]
 command = "npx"
-args = ["-y", "--allow-git=all", "github:SkAuto2/cpr-sense-mcp"]
+args = ["-y", "cpr-sense-mcp@latest"]
 ```
 
 ## License
