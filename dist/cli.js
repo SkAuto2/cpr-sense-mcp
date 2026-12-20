@@ -12,9 +12,9 @@ Usage:
 
 Options:
   --config <path>   Read CPRS base_url, static key, and model from Codex config.toml
-  --root <dir>      Restrict file access to a sandbox directory (enables relative paths)
-  --model <name>    Override upload model name declared to CPRS
-  --no-confirm      Skip interactive form elicitation prompts
+  --root <dir>      Optional: restrict file access to a directory (enables relative paths)
+  --model <name>    Optional: override upload model name declared to CPRS
+  --confirm         Optional: require interactive form confirmation before reading/uploading
   --check           Verify CPRS video MCP tool discovery without uploading files
   -h, --help        Show this help message
   -v, --version     Print version

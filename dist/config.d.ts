@@ -4,7 +4,7 @@ export interface CliOptions {
     configPath?: string;
     rootPath?: string;
     modelOverride?: string;
-    noConfirm: boolean;
+    confirm: boolean;
     check: boolean;
     help: boolean;
     version: boolean;
@@ -14,9 +14,10 @@ export interface Config {
     backendApiBase?: string;
     apiKey?: string;
     model: string;
-    /** Canonical sandbox directory when `--root` is supplied. */
+    /** Optional canonical sandbox directory when `--root` is supplied. */
     rootDir?: string;
-    noConfirm: boolean;
+    /** Require interactive form confirmation before reading/uploading (default: false). */
+    confirm: boolean;
     allowStorageFakeIp: boolean;
     allowHttpGateway: boolean;
     maxAudioBytes: number;

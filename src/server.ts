@@ -14,13 +14,13 @@ import {
 } from './media.js';
 import { audioResponseBytes, boundResult, outputLimit } from './output.js';
 
-export const SERVER_VERSION = '0.1.0';
+export const SERVER_VERSION = '0.2.0';
 
 const pathSchema = z
   .string()
   .min(1)
   .max(32_768)
-  .describe('Path to a regular local media file (relative to --root when configured, otherwise absolute).');
+  .describe('Path to a regular local media file (absolute path, or relative to --root if configured).');
 
 export interface ServerOptions {
   signal?: AbortSignal;
@@ -33,11 +33,11 @@ export function createServer(
   options: ServerOptions = {},
 ): McpServer {
   const client = new CprsVideoClient(config, options.allowHttpStorageLoopback);
-  const consentNote = config.noConfirm
-    ? 'Files are restricted to validated regular local files.'
+  const consentNote = config.confirm
+    ? 'Each local file read or upload requires explicit interactive human elicitation with approve=true.'
     : config.rootDir
-      ? 'Files must reside inside the configured --root sandbox directory; interactive form confirmation is used when supported by the client.'
-      : 'Each local file read or upload requires explicit interactive human elicitation with approve=true.';
+      ? 'Files are restricted to validated regular local files inside the configured --root directory.'
+      : 'Any validated regular local audio or video file can be read directly by absolute path.';
 
   const server = new McpServer(
     { name: 'cpr-sense-mcp', version: SERVER_VERSION },
@@ -91,15 +91,11 @@ export function registerTools(
     question: string,
     signal: AbortSignal,
   ): Promise<void> {
-    if (config.noConfirm) return;
+    if (!config.confirm) return;
     const capabilities = server.server.getClientCapabilities();
     if (!capabilities?.elicitation?.form) {
-      if (file.withinRoot) {
-        // Explicit --root sandbox directory serves as the user's file boundary for non-elicitation clients.
-        return;
-      }
       fail(
-        'Client does not support interactive form elicitation. Pass --root <sandbox_dir> to authorize a dedicated media folder, or use an interactive MCP client.',
+        'Client does not support interactive form elicitation required by --confirm.',
       );
     }
     checkAbort(signal);

@@ -15,7 +15,7 @@ export function expandHome(inputPath) {
 }
 export function parseCliArgs(argv) {
     const opts = {
-        noConfirm: false,
+        confirm: false,
         check: false,
         help: false,
         version: false,
@@ -25,8 +25,11 @@ export function parseCliArgs(argv) {
         if (arg === '--check') {
             opts.check = true;
         }
+        else if (arg === '--confirm') {
+            opts.confirm = true;
+        }
         else if (arg === '--no-confirm') {
-            opts.noConfirm = true;
+            opts.confirm = false;
         }
         else if (arg === '--help' || arg === '-h') {
             opts.help = true;
@@ -163,7 +166,7 @@ export function loadConfig(cli = parseCliArgs([]), env = process.env) {
         ...(apiKey ? { apiKey } : {}),
         ...(rootDir ? { rootDir } : {}),
         model,
-        noConfirm: cli.noConfirm || boolean(env, 'CPR_NO_CONFIRM', false),
+        confirm: cli.confirm || boolean(env, 'CPR_CONFIRM', false),
         allowStorageFakeIp: boolean(env, 'ALLOW_STORAGE_FAKE_IP', true),
         allowHttpGateway,
         maxAudioBytes: integer(env, 'MAX_AUDIO_BYTES', 20 * 1024 ** 2, 1, 100 * 1024 ** 2),

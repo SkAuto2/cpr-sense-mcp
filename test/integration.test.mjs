@@ -49,40 +49,58 @@ test('parseCodexConfigToml extracts CPRS provider base_url, token, and top-level
   assert.equal(parsed.model, 'gpt-5.4');
 });
 
-test('pure local audio_read works without CPRS configuration and enforces elicitation', async t => {
+test('pure local audio_read works directly by default without --root or elicitation, and --confirm enforces elicitation', async t => {
   const dir = await mkdtemp(join(tmpdir(), 'cpr-sense-audio-'));
   t.after(() => rm(dir, { recursive: true, force: true }));
   const audioPath = join(dir, 'clip.wav');
   await writeFile(audioPath, wavBytes);
 
-  const cfg = loadConfig(parseCliArgs([]), {});
-  const mcpServer = createServer(cfg);
-  const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
-  const client = new Client(
-    { name: 'test-client', version: '1.0.0' },
+  // 1. Default mode: no --root, no elicitation capability -> reads any local audio directly
+  const defaultCfg = loadConfig(parseCliArgs([]), {});
+  const defaultServer = createServer(defaultCfg);
+  const [ct1, st1] = InMemoryTransport.createLinkedPair();
+  const plainClient = new Client({ name: 'plain-client', version: '1.0.0' }, { capabilities: {} });
+  await Promise.all([defaultServer.connect(st1), plainClient.connect(ct1)]);
+  t.after(async () => {
+    await plainClient.close();
+    await defaultServer.close();
+  });
+
+  const tools = (await plainClient.listTools()).tools.map(x => x.name);
+  assert.deepEqual(tools, ['audio_read']);
+
+  const directRes = await plainClient.callTool({ name: 'audio_read', arguments: { path: audioPath } });
+  assert.equal(directRes.isError, undefined);
+  assert.deepEqual(directRes.content, [
+    { type: 'audio', mimeType: 'audio/wav', data: wavBytes.toString('base64') },
+  ]);
+
+  // 2. Opt-in --confirm mode: triggers interactive elicitation
+  const confirmCfg = loadConfig(parseCliArgs(['--confirm']), {});
+  const confirmServer = createServer(confirmCfg);
+  const [ct2, st2] = InMemoryTransport.createLinkedPair();
+  const interactiveClient = new Client(
+    { name: 'interactive-client', version: '1.0.0' },
     { capabilities: { elicitation: { form: {} } } },
   );
   let promptCount = 0;
-  client.setRequestHandler(ElicitRequestSchema, async () => {
+  interactiveClient.setRequestHandler(ElicitRequestSchema, async () => {
     promptCount += 1;
     return { action: 'accept', content: { approve: true } };
   });
 
-  await Promise.all([mcpServer.connect(serverTransport), client.connect(clientTransport)]);
+  await Promise.all([confirmServer.connect(st2), interactiveClient.connect(ct2)]);
   t.after(async () => {
-    await client.close();
-    await mcpServer.close();
+    await interactiveClient.close();
+    await confirmServer.close();
   });
 
-  const tools = (await client.listTools()).tools.map(x => x.name);
-  assert.deepEqual(tools, ['audio_read']);
-
-  const res = await client.callTool({ name: 'audio_read', arguments: { path: audioPath } });
-  assert.equal(res.isError, undefined);
+  const confirmedRes = await interactiveClient.callTool({
+    name: 'audio_read',
+    arguments: { path: audioPath },
+  });
+  assert.equal(confirmedRes.isError, undefined);
   assert.equal(promptCount, 1);
-  assert.deepEqual(res.content, [
-    { type: 'audio', mimeType: 'audio/wav', data: wavBytes.toString('base64') },
-  ]);
 });
 
 test('full CPRS video upload, caching, --root relative path, --check CLI, and video_view flow', async t => {

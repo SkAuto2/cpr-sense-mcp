@@ -11,7 +11,7 @@ export interface CliOptions {
   configPath?: string;
   rootPath?: string;
   modelOverride?: string;
-  noConfirm: boolean;
+  confirm: boolean;
   check: boolean;
   help: boolean;
   version: boolean;
@@ -22,9 +22,10 @@ export interface Config {
   backendApiBase?: string;
   apiKey?: string;
   model: string;
-  /** Canonical sandbox directory when `--root` is supplied. */
+  /** Optional canonical sandbox directory when `--root` is supplied. */
   rootDir?: string;
-  noConfirm: boolean;
+  /** Require interactive form confirmation before reading/uploading (default: false). */
+  confirm: boolean;
   allowStorageFakeIp: boolean;
   allowHttpGateway: boolean;
   maxAudioBytes: number;
@@ -48,7 +49,7 @@ export function expandHome(inputPath: string): string {
 
 export function parseCliArgs(argv: readonly string[]): CliOptions {
   const opts: CliOptions = {
-    noConfirm: false,
+    confirm: false,
     check: false,
     help: false,
     version: false,
@@ -57,8 +58,10 @@ export function parseCliArgs(argv: readonly string[]): CliOptions {
     const arg = argv[i]!;
     if (arg === '--check') {
       opts.check = true;
+    } else if (arg === '--confirm') {
+      opts.confirm = true;
     } else if (arg === '--no-confirm') {
-      opts.noConfirm = true;
+      opts.confirm = false;
     } else if (arg === '--help' || arg === '-h') {
       opts.help = true;
     } else if (arg === '--version' || arg === '-v') {
@@ -194,7 +197,7 @@ export function loadConfig(
     ...(apiKey ? { apiKey } : {}),
     ...(rootDir ? { rootDir } : {}),
     model,
-    noConfirm: cli.noConfirm || boolean(env, 'CPR_NO_CONFIRM', false),
+    confirm: cli.confirm || boolean(env, 'CPR_CONFIRM', false),
     allowStorageFakeIp: boolean(env, 'ALLOW_STORAGE_FAKE_IP', true),
     allowHttpGateway,
     maxAudioBytes: integer(env, 'MAX_AUDIO_BYTES', 20 * 1024 ** 2, 1, 100 * 1024 ** 2),
