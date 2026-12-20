@@ -20,7 +20,11 @@ export interface VideoViewInput {
     sourceRef: string;
     fileId: string;
     start: number;
-    end: number;
+    end?: number;
+    resolution?: number | {
+        width: number;
+        height: number;
+    };
     fps: number;
     modalities: ('frames' | 'audio')[];
     cursor?: string;

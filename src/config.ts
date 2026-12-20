@@ -210,7 +210,7 @@ export function loadConfig(
       1024,
       32 * 1024 ** 2,
     ),
-    maxClipSeconds: integer(env, 'MAX_CLIP_SECONDS', 60, 1, 60),
+    maxClipSeconds: integer(env, 'MAX_CLIP_SECONDS', 10_800, 1, 10_800),
     requestTimeoutMs: integer(env, 'REQUEST_TIMEOUT_MS', 120_000, 100, 600_000),
     processingTimeoutMs: integer(env, 'PROCESSING_TIMEOUT_MS', 120_000, 0, 3_600_000),
     pollIntervalMs: integer(env, 'POLL_INTERVAL_MS', 1_000, 10, 60_000),

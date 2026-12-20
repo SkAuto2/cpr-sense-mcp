@@ -14,7 +14,7 @@ import {
 } from './media.js';
 import { audioResponseBytes, boundResult, outputLimit } from './output.js';
 
-export const SERVER_VERSION = '1.0.0';
+export const SERVER_VERSION = '1.1.0';
 
 const pathSchema = z
   .string()
@@ -47,7 +47,7 @@ export function createServer(
         ...(client.enabled
           ? [
               'Use video_get_metadata first to upload original video via CPRS signed direct upload and inspect duration/resolution/audio tracks (receiving video_id and source_ref; unchanged files are cached in-process without re-uploading).',
-              'Then call video_view in segments of at most 60 seconds and 60 frames (start low fps to locate events, then zoom into short intervals at higher fps).',
+              `Use video_view in windows up to ${config.maxClipSeconds}s. Start sparse, then zoom in. For pagination copy next_cursor to cursor without changing other parameters.`,
             ]
           : []),
         consentNote,
@@ -263,23 +263,29 @@ export function registerTools(
       {
         title: 'View video frames and/or audio segment',
         description:
-          'Extract inline frames and/or audio for a [start_seconds, end_seconds] window (up to 60s and at most 60 frames) using video_id or source_ref returned by video_get_metadata. Supports modalities ["frames", "audio"] (default), ["frames"], or ["audio"].',
+          `Inspect [start, end) in seconds, up to ${config.maxClipSeconds}s. Start defaults to 0; omitted end defaults to up to 600s subject to sample limits. Use video_id or source_ref. Default frames + audio, [] for metadata. Resolution: short side (default 360) or exact width and height. Use small windows for dense frames.`,
         inputSchema: z
           .object({
-            video_id: z.string().min(1).max(160).optional(),
-            source_ref: z.string().min(1).max(160).optional(),
+            video_id: z.string().min(1).max(1024).optional(),
+            source_ref: z.string().min(1).max(1024).optional(),
             start_seconds: z.number().finite().nonnegative().optional(),
-            end_seconds: z.number().finite().positive().optional(),
+            end_seconds: z.number().finite().positive().nullish(),
             start: z.number().finite().nonnegative().optional(),
-            end: z.number().finite().positive().optional(),
-            fps: z.number().finite().positive().max(30).optional(),
+            end: z.number().finite().positive().nullish(),
+            fps: z.number().finite().positive().max(60).optional(),
+            resolution: z.union([
+              z.number().int().min(16).max(2048),
+              z.object({
+                width: z.number().int().min(16).max(2048),
+                height: z.number().int().min(16).max(2048),
+              }).strict(),
+            ]).optional(),
             modalities: z
               .array(z.enum(['frames', 'audio']))
-              .min(1)
               .max(2)
               .refine(vals => new Set(vals).size === vals.length, 'Modalities must not repeat.')
               .optional(),
-            cursor: z.string().min(1).max(512).optional(),
+            cursor: z.string().min(1).max(96).nullish(),
           })
           .strict()
           .refine(
@@ -287,8 +293,9 @@ export function registerTools(
             'Provide video_id or source_ref.',
           )
           .refine(
-            v => (v.start_seconds ?? v.start) !== undefined && (v.end_seconds ?? v.end) !== undefined,
-            'Provide start_seconds & end_seconds (or start & end).',
+            v => (v.start_seconds === undefined || v.start === undefined || v.start_seconds === v.start)
+              && (v.end_seconds === undefined || v.end === undefined || v.end_seconds === v.end),
+            'Conflicting time aliases.',
           ),
         annotations: {
           readOnlyHint: true,
@@ -301,8 +308,8 @@ export function registerTools(
         const rawRef = args.source_ref ?? args.video_id!;
         const fileId = normalizeFileId(rawRef);
         const sourceRef = `sediment://${fileId}`;
-        const start = (args.start_seconds ?? args.start)!;
-        const end = (args.end_seconds ?? args.end)!;
+        const start = args.start_seconds ?? args.start ?? 0;
+        const end = args.end_seconds ?? args.end ?? undefined;
         const fps = args.fps ?? 1;
         const modalities = args.modalities ?? ['frames', 'audio'];
 
@@ -318,6 +325,7 @@ export function registerTools(
                 end,
                 fps,
                 modalities,
+                resolution: args.resolution,
                 ...(args.cursor ? { cursor: args.cursor } : {}),
               },
               signal,

@@ -173,7 +173,7 @@ export function loadConfig(cli = parseCliArgs([]), env = process.env) {
         maxVideoBytes: integer(env, 'MAX_VIDEO_BYTES', 512 * 1024 ** 2, 1, 8 * 1024 ** 3),
         maxResponseBytes: integer(env, 'MAX_RESPONSE_BYTES', 32 * 1024 ** 2, 1024, 32 * 1024 ** 2),
         maxMcpOutputBytes: integer(env, 'MAX_MCP_OUTPUT_BYTES', DEFAULT_MCP_OUTPUT_BYTES, 1024, 32 * 1024 ** 2),
-        maxClipSeconds: integer(env, 'MAX_CLIP_SECONDS', 60, 1, 60),
+        maxClipSeconds: integer(env, 'MAX_CLIP_SECONDS', 10_800, 1, 10_800),
         requestTimeoutMs: integer(env, 'REQUEST_TIMEOUT_MS', 120_000, 100, 600_000),
         processingTimeoutMs: integer(env, 'PROCESSING_TIMEOUT_MS', 120_000, 0, 3_600_000),
         pollIntervalMs: integer(env, 'POLL_INTERVAL_MS', 1_000, 10, 60_000),

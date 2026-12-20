@@ -30,7 +30,8 @@ export interface VideoViewInput {
   sourceRef: string;
   fileId: string;
   start: number;
-  end: number;
+  end?: number;
+  resolution?: number | { width: number; height: number };
   fps: number;
   modalities: ('frames' | 'audio')[];
   cursor?: string;
@@ -41,7 +42,7 @@ export function normalizeFileId(raw: string): string {
   const stripped = trimmed.startsWith('sediment://')
     ? trimmed.slice('sediment://'.length)
     : trimmed;
-  if (!/^[A-Za-z0-9_-]{1,128}$/.test(stripped)) {
+  if (!/^[A-Za-z0-9_-]{1,1013}$/.test(stripped)) {
     fail('Invalid video_id or source_ref format.');
   }
   return stripped;
@@ -73,7 +74,7 @@ function asObject(value: unknown, msg = 'Invalid CPRS gateway JSON response.'): 
 }
 
 function sanitizeMcpContent(rawContent: unknown, allowedModalities?: ('frames' | 'audio')[]): MediaContent[] {
-  if (!Array.isArray(rawContent) || rawContent.length === 0 || rawContent.length > 256) {
+  if (!Array.isArray(rawContent) || rawContent.length === 0) {
     fail('CPRS video tool did not return valid MCP content blocks.');
   }
   const supportedImageMimes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
@@ -88,7 +89,7 @@ function sanitizeMcpContent(rawContent: unknown, allowedModalities?: ('frames' |
   ];
 
   const out: MediaContent[] = [];
-  let frameCount = 0;
+
 
   for (const item of rawContent) {
     const entry = asObject(item, 'Invalid MCP content block from upstream.');
@@ -107,12 +108,6 @@ function sanitizeMcpContent(rawContent: unknown, allowedModalities?: ('frames' |
         }
         if (entry.type === 'audio' && !allowedModalities.includes('audio')) {
           fail('Upstream returned unrequested audio chunks.');
-        }
-      }
-      if (entry.type === 'image') {
-        frameCount += 1;
-        if (frameCount > 60) {
-          fail('Upstream returned more than 60 frames in a single segment.');
         }
       }
       const data = entry.data;
@@ -381,31 +376,21 @@ export class CprsVideoClient {
   }
 
   async viewSegment(input: VideoViewInput, signal: AbortSignal): Promise<MediaContent[]> {
-    const duration = input.end - input.start;
-    if (
-      !Number.isFinite(input.start) ||
-      !Number.isFinite(input.end) ||
-      input.start < 0 ||
-      duration <= 0 ||
-      duration > this.config.maxClipSeconds
-    ) {
-      fail(
-        `Request a positive video segment within ${this.config.maxClipSeconds} seconds (0 <= start < end).`,
-      );
+    const limit = this.config.maxClipSeconds;
+    const end = input.end ?? (limit < 600 ? input.start + limit : undefined);
+    if (!Number.isFinite(input.start) || input.start < 0 ||
+        (end !== undefined && (!Number.isFinite(end) || end <= input.start || end > input.start + limit))) {
+      fail(`Request a positive video segment within ${limit} seconds (0 <= start < end).`);
     }
-    if (
-      !Number.isFinite(input.fps) ||
-      input.fps <= 0 ||
-      input.fps > 30 ||
-      sampleCount(input.start, input.end, input.fps) > 60
-    ) {
-      fail('Use 0 < fps <= 30 and at most 60 requested frames per segment.');
+    if (!Number.isFinite(input.fps) || input.fps <= 0 || input.fps > 60) {
+      fail('Use 0 < fps <= 60.');
     }
 
     const args: Record<string, unknown> = {
       source_ref: input.sourceRef,
       start: input.start,
-      end: input.end,
+      ...(end !== undefined ? { end } : {}),
+      ...(input.resolution !== undefined ? { resolution: input.resolution } : {}),
       fps: input.fps,
       modalities: input.modalities,
     };

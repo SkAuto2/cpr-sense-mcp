@@ -1,7 +1,7 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { type Config } from './config.js';
 import { CprsVideoClient } from './cprs.js';
-export declare const SERVER_VERSION = "1.0.0";
+export declare const SERVER_VERSION = "1.1.0";
 export interface ServerOptions {
     signal?: AbortSignal;
     /** Test fixture injection only; CLI always enforces HTTPS signed storage. */

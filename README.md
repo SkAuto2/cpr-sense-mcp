@@ -6,7 +6,7 @@
 
 - **`audio_read`**：纯本地免网关读取 `.wav` / `.mp3` / `.flac` / `.ogg` / `.aac` / `.m4a` / `.webm` 并以内联 MCP 音频送入当前对话。
 - **`video_get_metadata`**：经 CPRS `/v1/openai/backend-api/files` 申请签名直传原视频至上游存储，确认后调 `video_understanding.get_metadata` 返回时长、尺寸、音轨与 `video_id` / `source_ref`；同一进程内未改动文件自动命中缓存免重传。
-- **`video_view`**：按时间窗分段抽帧与抽音（单段上限 60 秒 / 60 帧，支持 `frames`、`audio` 或同时获取，内置响应体积保护与过期引用自动清缓存提示）。
+- **`video_view`**：按时间窗分段抽帧与抽音（单段最长 10,800 秒，支持 `frames`、`audio`、同时获取或用 `[]` 仅取元数据，内置响应体积保护与过期引用自动清缓存提示）。
 - **单 Key 零环境变量**：支持直接传 `--config ~/.codex/config.toml` 自动读取 CPRS 地址、单 Key 与默认模型（配合 [`SkAuto2/cpr-video-router`](https://github.com/SkAuto2/cpr-video-router) 插件即可单 Key 自动精准路由到支持视频的 OAuth 账号）。
 
 ## 1. 快速自检（不上传文件，不消耗额度）
@@ -57,3 +57,15 @@ args = ["-y", "cpr-sense-mcp@latest"]
 ## License
 
 Apache-2.0（详见 `LICENSE` 与 `NOTICE`）。
+
+## video_view 时间窗与分页
+
+传入 `video_get_metadata` 返回的 `source_ref` 或 `video_id`。时间范围为左闭右开，`start` 默认 0，省略 `end` 由上游决定（最多 600 秒，受采样限制）。兼容 `start_seconds`、`end_seconds`。可通过 `MAX_CLIP_SECONDS` 将单次时间跨度调低（1–10800 秒）。
+`fps` 默认 1，允许大于 0 至 60 的小数。60 是每秒采样上限。单次返回量仍受上游分页、采样数量和本地字节预算限制。
+`resolution` 可传短边上限（默认 360）或精确宽高，各值为 16–2048 的整数。
+
+```json
+{"source_ref":"sediment://file_example","start":0,"end":3,"fps":2,"resolution":{"width":1280,"height":736},"modalities":["frames","audio"]}
+```
+
+首个文本块有非空 `next_cursor` 时，将它作为 `cursor` 再请求，其他参数保持不变。响应过大时缩短时间窗、降低分辨率或采样率，并从新窗口第一页开始。

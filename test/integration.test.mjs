@@ -114,6 +114,7 @@ test('full CPRS video upload, caching, --root relative path, --check CLI, and vi
   await writeFile(outsideVideo, mp4Bytes);
   await writeFile(insideVideo, mp4Bytes);
 
+  const views = [];
   let uploadCount = 0;
   let confirmAttempts = 0;
   let failNextViewUnavailable = false;
@@ -215,6 +216,18 @@ test('full CPRS video upload, caching, --root relative path, --check CLI, and vi
           return;
         }
         assert.equal(rpc.params.arguments.source_ref, 'sediment://file_vid_001');
+        const args = rpc.params.arguments;
+        views.push(args);
+        if (!args.modalities.length || args.resolution !== undefined) {
+          const content = [{ type: 'text', text: JSON.stringify({ next_cursor: args.cursor ? null : 'page2' }) }];
+          if (args.modalities.includes('frames')) {
+            for (let n = 0; n < 61; n++) {
+              content.push({ type: 'image', mimeType: 'image/png', data: 'YQ==' });
+            }
+          }
+          res.end(JSON.stringify({ jsonrpc: '2.0', id: rpc.id, result: { content } }));
+          return;
+        }
         res.end(
           JSON.stringify({
             jsonrpc: '2.0',
@@ -324,6 +337,34 @@ test('full CPRS video upload, caching, --root relative path, --check CLI, and vi
   assert.equal(view1.content.length, 3);
   assert.equal(view1.content[1].type, 'image');
   assert.equal(view1.content[2].type, 'audio');
+
+  const view = options => client.callTool({
+    name: 'video_view',
+    arguments: { video_id: 'file_vid_001', ...options },
+  });
+  const long = { start: 20, end: 10820, fps: 0.01, resolution: 720, modalities: ['frames'] };
+  const first = await view(long);
+  assert.equal(first.content.filter(b => b.type === 'image').length, 61);
+  const cursor = JSON.parse(first.content[0].text).next_cursor;
+  const next = await view({ ...long, cursor });
+  assert.equal(JSON.parse(next.content[0].text).next_cursor, null);
+  assert.deepEqual(views.at(-1), { ...long, cursor: 'page2', source_ref: 'sediment://file_vid_001' });
+  const bounds = { width: 2048, height: 16 };
+  assert.equal((await view({ end: 2, fps: 60, resolution: bounds })).isError, undefined);
+  assert.deepEqual(views.at(-1).resolution, bounds);
+  assert.equal(views.at(-1).fps, 60);
+  assert.equal((await view({ modalities: [] })).content.length, 1);
+  assert.deepEqual(views.at(-1), { source_ref: 'sediment://file_vid_001', start: 0, fps: 1, modalities: [] });
+  const count = views.length;
+  for (const bad of [
+    { end: 10801 }, { start: 1, end: 1 }, { fps: 0 }, { fps: 61 },
+    { resolution: 15 }, { resolution: 2049 }, { resolution: { width: 1280 } },
+    { cursor: 'x'.repeat(97) }, { modalities: ['audio', 'audio'] },
+    { start_seconds: 2, start: 3 },
+  ]) {
+    assert.equal((await view(bad)).isError, true);
+  }
+  assert.equal(views.length, count);
 
   // 4. video_file_unavailable evicts cache so next video_get_metadata re-uploads cleanly
   failNextViewUnavailable = true;

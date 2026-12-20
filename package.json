@@ -1,6 +1,6 @@
 {
   "name": "cpr-sense-mcp",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Native audio & video understanding MCP server for Codex Proxy RS (CPRS): merges muxsense-mcp local audio_read & safety guardrails with CPRS single-Key direct video upload and Codex config.toml discovery",
   "type": "module",
   "license": "Apache-2.0",
