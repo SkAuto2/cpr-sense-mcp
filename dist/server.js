@@ -5,7 +5,7 @@ import { CprsVideoClient, normalizeFileId } from './cprs.js';
 import { checkAbort, fail, safeMessage } from './errors.js';
 import { inspectFile, openAuthorized, originalBytes, validateMagic, verifyUnchanged, } from './media.js';
 import { audioResponseBytes, boundResult, outputLimit } from './output.js';
-export const SERVER_VERSION = '0.2.0';
+export const SERVER_VERSION = '1.0.0';
 const pathSchema = z
     .string()
     .min(1)
